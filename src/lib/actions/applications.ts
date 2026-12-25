@@ -96,7 +96,6 @@ export async function getJobApplications(jobId: string) {
       professional:profiles (
         id,
         full_name,
-        phone,
         avatar_url,
         city,
         area,
