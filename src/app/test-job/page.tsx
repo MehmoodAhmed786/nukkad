@@ -1,37 +1,49 @@
 
+"use client";
+
+import { useState } from "react";
 import { createJob } from "@/lib/actions/jobs";
 
-export default function TestJobPage() {
+export default function DevTestPage() {
+  const [result, setResult] = useState<unknown>(null);
+  const [loading, setLoading] = useState(false);
+
   async function testCreateJob() {
-    "use server";
+    setLoading(true);
+    setResult(null);
 
-    const result = await createJob({
-      categoryId: "540bfc30-c735-462f-b961-d3d6a3a9b10f",
-      title: "Test AC and Appliance Repair",
-      description: "Testing Nukkad job creation with multiple required skills.",
-      type: "SKILL",
-      city: "Karachi",
-      area: "Gulshan-e-Iqbal",
-      budgetMin: 2000,
-      budgetMax: 10000,
-      skillIds: [
-        "cc495470-2160-4b9f-b871-1d58755fbe29",
-        "696097bf-7e55-41f8-a9aa-81f3975919dc"
-      ]
-    });
+    try {
+      const response = await createJob({
+        categoryId: "83c0f419-e940-4dd6-9120-16df22d8ee77",
+        title: "Backend Security Test Job",
+        description: "Temporary job created to test authenticated RPC.",
+        type: "NO_SKILL",
+        city: "Karachi",
+        budgetMin: 500,
+        budgetMax: 1000,
+      });
 
-    console.log("CREATE JOB RESULT:", result);
+      setResult(response);
+    } catch (error) {
+      setResult({
+        error: error instanceof Error ? error.message : "Unknown error",
+      });
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <main className="p-8">
-      <h1>Test Nukkad Job Creation</h1>
+    <main style={{ padding: 30 }}>
+      <h1>Nukkad Backend Test</h1>
 
-      <form action={testCreateJob}>
-        <button type="submit">
-          Create Test Job
-        </button>
-      </form>
+      <button onClick={testCreateJob} disabled={loading}>
+        {loading ? "Testing..." : "Test Create Job"}
+      </button>
+
+      <pre style={{ marginTop: 20, whiteSpace: "pre-wrap" }}>
+        {JSON.stringify(result, null, 2)}
+      </pre>
     </main>
   );
 }

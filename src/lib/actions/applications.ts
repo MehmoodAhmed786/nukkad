@@ -96,7 +96,6 @@ export async function getJobApplications(jobId: string) {
       professional:profiles (
         id,
         full_name,
-        phone,
         avatar_url,
         city,
         area,
@@ -177,5 +176,54 @@ export async function decideApplication(
       decision === "ACCEPTED"
         ? "Application accepted successfully"
         : "Application rejected successfully",
+  };
+}
+// Withdraw a pending application
+export async function withdrawApplication(applicationId: string) {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      success: false,
+      error: "Authentication required",
+    };
+  }
+
+  if (!applicationId) {
+    return {
+      success: false,
+      error: "Application ID is required",
+    };
+  }
+
+  const { data, error } = await supabase.rpc(
+    "withdraw_application",
+    {
+      p_application_id: applicationId,
+    }
+  );
+
+  if (error) {
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+
+  if (!data) {
+    return {
+      success: false,
+      error: "Application withdrawal could not be completed",
+    };
+  }
+
+  return {
+    success: true,
+    message: "Application withdrawn successfully",
   };
 }

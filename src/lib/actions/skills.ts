@@ -72,3 +72,74 @@ export async function reviewSkill(
 
   return { success: true, message: "Skill status updated" };
 }
+
+export async function getMySkills() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, skills: [], error: "Authentication required" };
+  }
+
+  const { data, error } = await supabase
+    .from("professional_skills")
+    .select(`
+      id,
+      status,
+      created_at,
+      verified_at,
+      skills (
+        id,
+        name,
+        slug,
+        description,
+        category_id
+      )
+    `)
+    .eq("professional_id", user.id)
+    .eq("status", "VERIFIED");
+
+  if (error) {
+    return { success: false, skills: [], error: error.message };
+  }
+
+  return { success: true, skills: data };
+}
+
+export async function getMySkillRequests() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, requests: [], error: "Authentication required" };
+  }
+
+  const { data, error } = await supabase
+    .from("professional_skills")
+    .select(`
+      id,
+      status,
+      admin_notes,
+      created_at,
+      skills (
+        id,
+        name,
+        slug
+      )
+    `)
+    .eq("professional_id", user.id)
+    .in("status", ["PENDING", "REJECTED", "REVOKED"])
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return { success: false, requests: [], error: error.message };
+  }
+
+  return { success: true, requests: data };
+}
