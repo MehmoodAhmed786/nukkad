@@ -14,17 +14,24 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KaamHub | Good help, closer to home",
-  description: "Find trusted local home professionals and get more time for the good stuff with KaamHub.",
+  title: "KaamHub | Local Services Marketplace",
+  description:
+    "Connect with local professionals, post jobs and find skilled help through KaamHub.",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+      </body>
     </html>
   );
 }

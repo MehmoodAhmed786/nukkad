@@ -1,0 +1,442 @@
+.shell {
+  --brown-dark: #40271c;
+  --brown: #9b603b;
+  --cream: #f8f1e8;
+  --cream-light: #fffaf4;
+  --text: #35251e;
+  --muted: #725f52;
+  --border: #e4d4c4;
+  --peach: #e7b98f;
+  --beige: #eedcc8;
+  min-height: 100vh;
+  background: var(--cream);
+  color: var(--text);
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--cream-light);
+  border-bottom: 1px solid var(--border);
+}
+
+.navInner {
+  width: min(1450px, 94%);
+  min-height: 78px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+}
+
+.brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 13px;
+  border-radius: 10px;
+}
+
+.brand img {
+  display: block;
+  width: 112px;
+  height: auto;
+}
+
+.brandDivider {
+  width: 1px;
+  height: 25px;
+  background: var(--border);
+}
+
+.brandRole {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.desktopNav,
+.actions {
+  display: flex;
+  align-items: center;
+}
+
+.desktopNav {
+  align-self: stretch;
+  gap: clamp(10px, 2vw, 28px);
+}
+
+.navItem {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 180ms ease;
+}
+
+.navItem:hover,
+.navItemActive {
+  color: var(--brown-dark);
+}
+
+.navItemActive::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--brown);
+  content: "";
+}
+
+.navItemUnavailable {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.soonLabel {
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.actions {
+  gap: 13px;
+}
+
+.accountMark {
+  color: var(--brown);
+}
+
+.profileWrap {
+  position: relative;
+}
+
+.profileButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 230px;
+  padding: 6px 9px 6px 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.profileButton:hover,
+.profileButton[aria-expanded="true"] {
+  border-color: var(--border);
+  background: var(--beige);
+}
+
+.avatar,
+.avatarFallback {
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--beige);
+  color: var(--brown-dark);
+  font-size: 12px;
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.profileName {
+  overflow: hidden;
+  max-width: 135px;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profileMenu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(290px, calc(100vw - 28px));
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--cream-light);
+  box-shadow: 0 12px 30px #34241e1c;
+}
+
+.menuIdentity {
+  display: grid;
+  gap: 3px;
+  padding: 11px 12px 13px;
+  overflow: hidden;
+}
+
+.menuIdentity strong,
+.menuIdentity span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuIdentity strong {
+  color: var(--brown-dark);
+  font-size: 14px;
+}
+
+.menuIdentity span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.profileMenu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.profileMenu button:hover:not(:disabled) {
+  background: var(--beige);
+  color: var(--brown-dark);
+}
+
+.profileMenu button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.profileMenu button span {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.menuDivider {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--border);
+}
+
+.sessionMessage {
+  margin: 2px 4px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f5eee7;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sessionFallback {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sessionFallback .avatarFallback {
+  background: var(--beige);
+}
+
+.sessionFallbackText {
+  width: 82px;
+  height: 10px;
+  border-radius: 999px;
+  background: #ead9c7;
+}
+
+.mobileToggle,
+.mobileNav {
+  display: none;
+}
+
+.content {
+  width: min(1240px, 92%);
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 64px) 0;
+}
+
+.welcomeCard {
+  padding: clamp(25px, 4vw, 42px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--cream-light);
+  box-shadow: 0 4px 12px #40271c08;
+}
+
+.welcomeEyebrow {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: var(--brown);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.welcomeTitle {
+  margin: 0;
+  color: var(--brown-dark);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(30px, 4vw, 44px);
+  letter-spacing: -1px;
+}
+
+.welcomeCopy {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+@media (max-width: 1050px) {
+  .navInner {
+    gap: 14px;
+  }
+
+  .desktopNav {
+    gap: 12px;
+  }
+
+  .navItem {
+    font-size: 12px;
+  }
+
+  .soonLabel {
+    display: none;
+  }
+
+  .accountMark {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .navInner {
+    min-height: 68px;
+  }
+
+  .brand img {
+    width: 96px;
+  }
+
+  .brand {
+    gap: 9px;
+  }
+
+  .brandRole {
+    font-size: 11px;
+  }
+
+  .desktopNav {
+    display: none;
+  }
+
+  .actions {
+    display: flex;
+  }
+
+  .sessionFallbackText {
+    display: none;
+  }
+
+  .profileName {
+    display: none;
+  }
+
+  .accountMark {
+    display: none;
+  }
+
+  .mobileToggle {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 0;
+    border-radius: 12px;
+    background: var(--beige);
+    color: var(--brown-dark);
+    cursor: pointer;
+    transition: background 180ms ease;
+  }
+
+  .mobileToggle:hover {
+    background: #ead9c7;
+  }
+
+  .mobileNav {
+    position: absolute;
+    top: calc(100% + 1px);
+    right: 3%;
+    left: 3%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 16px 16px;
+    background: var(--cream-light);
+    box-shadow: 0 10px 20px #34241e15;
+  }
+
+  .mobileNav .navItem {
+    min-height: 42px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-size: 14px;
+  }
+
+  .mobileNav .navItemActive {
+    background: var(--beige);
+  }
+
+  .mobileNav .navItemActive::after {
+    display: none;
+  }
+
+  .mobileNav .soonLabel {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navItem,
+  .profileButton,
+  .profileMenu button,
+  .mobileToggle {
+    transition-duration: 0.01ms;
+  }
+}
