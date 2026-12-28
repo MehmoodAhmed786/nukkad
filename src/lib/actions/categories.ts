@@ -47,6 +47,15 @@ export async function getCategorySkills(categoryId: string) {
     .order("name");
 
   if (error) {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[getCategorySkills] Supabase query failed", {
+        categoryId,
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+    }
     return { success: false, skills: [], error: error.message };
   }
 
