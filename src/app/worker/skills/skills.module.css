@@ -152,13 +152,27 @@
   background: #fffdf9;
 }
 .skillIcon { width: 32px; height: 32px; border-radius: 10px; }
-.skillCopy { display: grid; min-width: 0; gap: 3px; }
+.skillCopy { display: grid; flex: 1 1 auto; min-width: 0; gap: 3px; }
 .skillCopy strong { color: var(--brown-dark); font-size: 11px; }
 .skillCopy > span,.skillCopy p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
 .statusBadge { flex: 0 0 auto; padding: 5px 8px; border-radius: 999px; font-size: 8px; font-weight: 750; }
 .badgePENDING { background: #f2e5d3; color: #72512d; }
 .badgeVERIFIED { background: #e3eee1; color: #456447; }
 .badgeREJECTED,.badgeREVOKED { background: #f1e2dc; color: #82483d; }
+
+.skillActions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.cancelButton { min-height: 30px; padding: 0 11px; border: 1px solid #d8b7ad; border-radius: 999px; background: transparent; color: #8a3e32; cursor: pointer; font: inherit; font-size: 9px; font-weight: 700; white-space: nowrap; transition: background 160ms ease, border-color 160ms ease, opacity 160ms ease; }
+.cancelButton:hover:not(:disabled) { background: #f7e9e4; border-color: #c99587; }
+.cancelButton:focus-visible,.cancelConfirmButton:focus-visible,.cancelKeepButton:focus-visible { outline: 3px solid var(--peach); outline-offset: 2px; }
+.cancelButton:disabled,.cancelConfirmButton:disabled,.cancelKeepButton:disabled { cursor: not-allowed; opacity: 0.58; }
+.cancelConfirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.cancelConfirmText { color: var(--muted); font-size: 9px; }
+.cancelConfirmButton,.cancelKeepButton { min-height: 30px; padding: 0 11px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 9px; font-weight: 700; white-space: nowrap; transition: background 160ms ease, border-color 160ms ease, opacity 160ms ease; }
+.cancelConfirmButton { border: 0; background: #8a3e32; color: #fffaf4; }
+.cancelConfirmButton:hover:not(:disabled) { background: #733127; }
+.cancelKeepButton { border: 1px solid var(--border); background: var(--cream-light); color: var(--text); }
+.cancelKeepButton:hover:not(:disabled) { background: var(--beige); }
+.cancelNotice { margin: 12px 0 0; }
 
 .verificationNote { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--muted); font-size: 10px; }
 .verificationNote svg { color: var(--brown); }
@@ -178,4 +192,59 @@
   .requestControls { grid-template-columns: 1fr; }
   .selectedDescription,.emptyHint,.successMessage,.errorMessage { grid-column: 1; }
   .pageHeader,.cataloguePanel,.skillsPanel { padding: 18px; }
+  .skillRow { flex-wrap: wrap; }
+  .skillActions { width: 100%; margin-left: 0; justify-content: flex-start; }
+}
+
+:global(html[data-theme="dark"]) .skillRow {
+  background: var(--cream);
+}
+
+:global(html[data-theme="dark"]) .successMessage {
+  color: #b9d6b1;
+}
+
+:global(html[data-theme="dark"]) .errorMessage {
+  color: #f0b3a7;
+}
+
+:global(html[data-theme="dark"]) .badgePENDING {
+  background: #3a2c20;
+  color: #f1d2ae;
+}
+
+:global(html[data-theme="dark"]) .badgeVERIFIED {
+  background: #223122;
+  color: #b9d6b1;
+}
+
+:global(html[data-theme="dark"]) .badgeREJECTED,
+:global(html[data-theme="dark"]) .badgeREVOKED {
+  background: #3d231f;
+  color: #f0b3a7;
+}
+
+:global(html[data-theme="dark"]) .cancelButton {
+  border-color: #5a3a32;
+  color: #f0b3a7;
+}
+
+:global(html[data-theme="dark"]) .cancelButton:hover:not(:disabled) {
+  background: #3d231f;
+  border-color: #8a5a50;
+}
+
+:global(html[data-theme="dark"]) .cancelConfirmButton {
+  background: #a65648;
+  color: #fffaf4;
+}
+
+:global(html[data-theme="dark"]) .cancelConfirmButton:hover:not(:disabled) {
+  background: #8a3e32;
+}
+
+:global(html[data-theme="dark"]) .headerSkeleton,
+:global(html[data-theme="dark"]) .panelSkeleton {
+  background: linear-gradient(100deg, #2a201a 20%, #3a2c23 42%, #2a201a 64%);
+  background-size: 220% 100%;
 }

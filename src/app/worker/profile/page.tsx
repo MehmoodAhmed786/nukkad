@@ -18,7 +18,7 @@ export default async function WorkerProfilePage({
         <div className={styles.stateCard} role="alert">
           <span className={styles.eyebrow}>Worker workspace</span>
           <h1>Your profile couldn’t be checked</h1>
-          <p>{roles.error ?? "Please sign in again and retry."}</p>
+          <p>Please sign in again and retry.</p>
           <Link className={styles.backLink} href="/login">Go to sign in</Link>
         </div>
       </main>
@@ -42,12 +42,25 @@ export default async function WorkerProfilePage({
     getMySkills(),
   ]);
   if (!result.success) {
+    if ("profileMissing" in result && result.profileMissing) {
+      return (
+        <main className={styles.page}>
+          <div className={styles.stateCard} role="status">
+            <span className={styles.eyebrow}>Worker workspace</span>
+            <h1>Worker profile not set up yet</h1>
+            <p>Your worker profile hasn’t been set up yet. Return to your dashboard to continue.</p>
+            <Link className={styles.backLink} href="/worker/dashboard">Back to dashboard</Link>
+          </div>
+        </main>
+      );
+    }
+
     return (
       <main className={styles.page}>
         <div className={styles.stateCard} role="alert">
           <span className={styles.eyebrow}>Worker workspace</span>
           <h1>Your profile couldn’t be loaded</h1>
-          <p>{result.error}</p>
+          <p>{result.error ?? "Your profile couldn’t be loaded right now. Please try again."}</p>
           <Link className={styles.backLink} href="/worker/dashboard">Back to dashboard</Link>
         </div>
       </main>

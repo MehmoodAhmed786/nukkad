@@ -160,6 +160,7 @@
   height: 96px;
   flex: 0 0 96px;
   place-items: center;
+  align-self: flex-start;
   margin-top: -54px;
   border: 5px solid var(--cream-light);
   border-radius: 50%;
@@ -234,7 +235,8 @@
 
 .form input { min-height: 45px; padding: 10px 13px; }
 .form textarea { min-height: 120px; resize: vertical; padding: 12px 13px; }
-.form input:focus, .form textarea:focus { border-color: var(--brown); outline: 2px solid rgb(155 96 59 / 13%); }
+.form input:focus, .form textarea:focus { border-color: var(--brown); }
+.form input:focus:not(:focus-visible), .form textarea:focus:not(:focus-visible) { outline: 2px solid rgb(155 96 59 / 13%); }
 
 .locationFields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .characterCount { justify-self: end; color: var(--muted); font-size: 12px; font-weight: 500; }
@@ -251,6 +253,7 @@
 
 .successNotice { border-color: #b7c7a6; background: #f0f5e9; color: #3e5b34; }
 .errorNotice { border-color: #d9aaa0; background: #fff1ed; color: #7a3328; }
+.completenessPrompt { margin: 0 0 18px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; background: var(--cream); color: var(--muted); font-size: 13px; line-height: 1.5; }
 .privacyNote { margin: 16px 4px 0; color: var(--muted); font-size: 12px; }
 
 .stateCard,
@@ -287,4 +290,43 @@
 @media (prefers-reduced-motion: reduce) {
   .primaryButton, .secondaryButton { transition: none; }
   .loadingCard span { animation: none; }
+}
+
+:global(html[data-theme="dark"]) .page {
+  --brown-dark: #f4e6d9;
+  --brown: #dca575;
+  --cream: #15110e;
+  --cream-light: #201915;
+  --text: #efe2d6;
+  --muted: #b7a699;
+  --border: #3b2c24;
+  --peach: #e7b98f;
+  --beige: #2c211b;
+}
+
+:global(html[data-theme="dark"]) .profileCard,
+:global(html[data-theme="dark"]) .stateCard,
+:global(html[data-theme="dark"]) .loadingCard {
+  box-shadow: 0 12px 32px #00000040;
+}
+
+:global(html[data-theme="dark"]) .form input,
+:global(html[data-theme="dark"]) .form textarea {
+  background: var(--cream);
+}
+
+:global(html[data-theme="dark"]) .successNotice {
+  border-color: #3e5738;
+  background: #1e2b1e;
+  color: #b9d6b1;
+}
+
+:global(html[data-theme="dark"]) .errorNotice {
+  border-color: #6a3e35;
+  background: #321d19;
+  color: #f0b3a7;
+}
+
+:global(html[data-theme="dark"]) .cover {
+  background: linear-gradient(120deg, #2a1c15, #3a271d);
 }

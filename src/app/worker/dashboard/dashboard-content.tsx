@@ -8,6 +8,7 @@ import {
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
+import { io } from "next/cache";
 import { getWorkerDashboardData, type WorkerDashboardData } from "./data";
 import styles from "./overview.module.css";
 
@@ -110,26 +111,33 @@ function Applications({ data }: { data: WorkerDashboardData }) {
           <div><strong>No applications yet</strong><span>Your applications will appear here after you apply for your first job.</span></div>
         </div>
       ) : (
-        <ul className={styles.applicationList}>
-          {data.applications.map((application) => (
-            <li className={styles.applicationRow} key={application.id}>
-              <span className={styles.applicationMark} aria-hidden="true"><BriefcaseBusiness size={17} /></span>
-              <div className={styles.applicationJob}>
-                <strong>{application.title ?? "Job details unavailable"}</strong>
-                <span>{application.category ?? "Category unavailable"} · {application.location ?? "Location unavailable"}</span>
-                <span>{formatPrice(application.proposedPrice, application.currency)} · Applied {formatDate(application.createdAt) ?? "date unavailable"}</span>
-              </div>
-              <span className={`${styles.statusBadge} ${statusClass(application.status)}`}>
-                {statusLabel(application.status)}
-              </span>
-              <Link className={styles.applicationDetailsLink} href={`/worker/jobs/${encodeURIComponent(application.jobId)}`}>
-                View Details <ArrowRight size={13} aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          {data.jobSummariesUnavailable && (
+            <p className={styles.applicationNotice} role="status">
+              Some job details couldn&apos;t be loaded. Your applications are still shown below.
+            </p>
+          )}
+          <ul className={styles.applicationList}>
+            {data.applications.map((application) => (
+              <li className={styles.applicationRow} key={application.id}>
+                <span className={styles.applicationMark} aria-hidden="true"><BriefcaseBusiness size={17} /></span>
+                <div className={styles.applicationJob}>
+                  <strong>{application.title ?? "Job details unavailable"}</strong>
+                  <span>{application.category ?? "Category unavailable"} · {application.location ?? "Location unavailable"}</span>
+                  <span>{formatPrice(application.proposedPrice, application.currency)} · Applied {formatDate(application.createdAt) ?? "date unavailable"}</span>
+                </div>
+                <span className={`${styles.statusBadge} ${statusClass(application.status)}`}>
+                  {statusLabel(application.status)}
+                </span>
+                <Link className={styles.applicationDetailsLink} href={`/worker/jobs/${encodeURIComponent(application.jobId)}`}>
+                  View Details <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
-      <Link className={styles.viewAllUnavailable} href="/worker/applications">View All Applications <ArrowRight size={12} aria-hidden="true" /></Link>
+      <Link className={styles.viewAllLink} href="/worker/applications">View All Applications <ArrowRight size={12} aria-hidden="true" /></Link>
     </section>
   );
 }
@@ -184,14 +192,41 @@ function ProfilePanel({ data }: { data: WorkerDashboardData }) {
             <p className={styles.skillsEmpty}>Your sign-in couldn&apos;t be checked right now.</p>
           ) : !data.authenticated ? (
             <p className={styles.skillsEmpty}>Sign in to view your skills.</p>
-          ) : data.skills === null ? (
-            <p className={styles.skillsEmpty}>Skills couldn&apos;t be loaded right now.</p>
-          ) : data.skills.length === 0 ? (
-            <p className={styles.skillsEmpty}>No verified skills yet</p>
           ) : (
-            <div className={styles.skillChips}>
-              {data.skills.map((skill) => <span className={styles.skillChip} key={skill}>{skill}</span>)}
-            </div>
+            <>
+              <div className={styles.skillGroup}>
+                <span className={styles.skillGroupLabel}>Verified skills</span>
+                {data.skills === null ? (
+                  <p className={styles.skillsEmpty}>Skills couldn&apos;t be loaded right now.</p>
+                ) : data.skills.length === 0 ? (
+                  <p className={styles.skillsEmpty}>No verified skills yet</p>
+                ) : (
+                  <div className={styles.skillChips}>
+                    {data.skills.map((skill) => <span className={styles.skillChip} key={skill}>{skill}</span>)}
+                  </div>
+                )}
+              </div>
+              <div className={styles.pendingSkills}>
+                <span className={styles.skillGroupLabel}>Pending verification</span>
+                {data.pendingSkillRequests === null ? (
+                  <p className={styles.skillsEmpty}>Pending requests couldn&apos;t be loaded right now.</p>
+                ) : data.pendingSkillRequests === 0 ? (
+                  <p className={styles.skillsEmpty}>No pending skill requests</p>
+                ) : (
+                  <p className={styles.pendingSkillSummary}>
+                    <span className={styles.pendingSkillBadge}>
+                      <Clock3 size={12} aria-hidden="true" />
+                      {data.pendingSkillRequests.toLocaleString("en-PK")}
+                    </span>
+                    <span>
+                      {data.pendingSkillRequests === 1
+                        ? "skill request awaiting verification"
+                        : "skill requests awaiting verification"}
+                    </span>
+                  </p>
+                )}
+              </div>
+            </>
           )}
         </div>
         {data.authenticated && (
@@ -201,6 +236,9 @@ function ProfilePanel({ data }: { data: WorkerDashboardData }) {
             </Link>
             <Link className={styles.profileActionLink} href="/worker/profile?edit=true">
               Edit Profile
+            </Link>
+            <Link className={styles.profileActionLink} href="/worker/skills">
+              My Skills
             </Link>
           </div>
         )}
@@ -281,7 +319,31 @@ function Opportunities({ data }: { data: WorkerDashboardData }) {
 }
 
 export default async function WorkerDashboardPage() {
+  await io();
   const data = await getWorkerDashboardData();
+
+  if (data.workerAccess === "forbidden" || data.workerAccess === "unavailable") {
+    const forbidden = data.workerAccess === "forbidden";
+    return (
+      <div className={styles.dashboard}>
+        <section className={styles.fatalError} role="alert">
+          <span className={styles.emptyBriefcase} aria-hidden="true">
+            <BriefcaseBusiness size={21} />
+          </span>
+          <h1>{forbidden ? "Worker access required" : "Worker access couldn’t be verified"}</h1>
+          <p>
+            {forbidden
+              ? "This dashboard is available to Worker accounts."
+              : "Your Worker account could not be verified right now. Please try again shortly."}
+          </p>
+          <Link className={styles.retryButton} href="/">
+            Back to KaamHub
+          </Link>
+        </section>
+      </div>
+    );
+  }
+
   const greeting = !data.authenticated
     ? "Worker Dashboard"
     : data.firstName
@@ -323,7 +385,7 @@ export default async function WorkerDashboardPage() {
           icon={<BriefcaseBusiness size={18} />}
           value={data.availableJobs}
           label="Available Jobs"
-          detail={data.availableJobs === null ? "Count unavailable" : "Open opportunities"}
+          detail={data.availableJobs === null ? "Count unavailable" : "Total open jobs across KaamHub"}
         />
         <OverviewStat
           icon={<FileText size={18} />}

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { NavigationBlockerProvider } from "./navigation-blocker";
 import { WorkerNavbar } from "./worker-navbar";
 import WorkerNavbarFallback from "./worker-navbar-fallback";
 import { isMissingAuthSession } from "./session-errors";
@@ -58,9 +59,30 @@ async function readWorkerSession(): Promise<WorkerSession> {
     const user = data.user;
     if (!user) return { sessionState: "signed-out", userName: null, userEmail: null, avatarUrl: null };
 
+    const metadataName =
+      typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null;
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      console.error(
+        "[worker-session] Supabase profile lookup failed",
+        JSON.stringify(safeSessionErrorDetails(profileError)),
+      );
+    }
+
+    const profileName =
+      typeof profile?.full_name === "string" && profile.full_name.trim()
+        ? profile.full_name.trim()
+        : null;
+
     return {
       sessionState: "authenticated",
-      userName: typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null,
+      userName: profileName ?? metadataName,
       userEmail: user.email ?? null,
       avatarUrl: typeof user.user_metadata?.avatar_url === "string" ? user.user_metadata.avatar_url : null,
     };
@@ -82,11 +104,13 @@ export default function WorkerLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className={styles.shell}>
-      <Suspense fallback={<WorkerNavbarFallback />}>
-        <WorkerNavbarWithSession />
-      </Suspense>
-      <main className={styles.content}>{children}</main>
-    </div>
+    <NavigationBlockerProvider>
+      <div className={styles.shell}>
+        <Suspense fallback={<WorkerNavbarFallback />}>
+          <WorkerNavbarWithSession />
+        </Suspense>
+        <main className={styles.content}>{children}</main>
+      </div>
+    </NavigationBlockerProvider>
   );
 }

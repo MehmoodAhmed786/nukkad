@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, BriefcaseBusiness, FileText, MapPin } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, BriefcaseBusiness, FileText, Loader2, MapPin, MessageCircle } from "lucide-react";
+import { getOrCreateConversation } from "@/lib/actions/chat";
 import type { WorkerApplicationsData } from "./data";
 import styles from "./applications.module.css";
 
@@ -14,7 +16,32 @@ const filters = [
 ] as const;
 
 export default function WorkerApplications({ data }: { data: WorkerApplicationsData }) {
+  const router = useRouter();
   const [activeFilter, setActiveFilter] = useState<(typeof filters)[number]["status"]>(null);
+  const [openingChatId, setOpeningChatId] = useState<string | null>(null);
+  const [chatError, setChatError] = useState<{ applicationId: string; message: string } | null>(null);
+
+  async function handleOpenConversation(applicationId: string) {
+    if (openingChatId) return;
+    setOpeningChatId(applicationId);
+    setChatError(null);
+
+    try {
+      const result = await getOrCreateConversation(applicationId);
+      if (!result.success) {
+        setChatError({ applicationId, message: result.error });
+        return;
+      }
+      router.push(`/worker/chat/${encodeURIComponent(result.conversationId)}`);
+    } catch {
+      setChatError({
+        applicationId,
+        message: "The conversation could not be opened right now. Please try again.",
+      });
+    } finally {
+      setOpeningChatId(null);
+    }
+  }
 
   const filteredApplications = useMemo(() => {
     if (activeFilter === null) return data.state === "loaded" ? data.applications : [];
@@ -91,9 +118,27 @@ export default function WorkerApplications({ data }: { data: WorkerApplicationsD
                   <span><strong>Location</strong>{location ? <><MapPin size={13} aria-hidden="true" /> {location}</> : "Location unavailable"}</span>
                 </div>
                 {application.message && <p className={styles.applicationMessage}><strong>Your application message</strong>{application.message}</p>}
-                <Link className={styles.detailsLink} href={`/worker/jobs/${encodeURIComponent(application.jobId)}`}>
-                  View Job Details <ArrowRight size={14} aria-hidden="true" />
-                </Link>
+                <div className={styles.cardActions}>
+                  <Link className={styles.detailsLink} href={`/worker/jobs/${encodeURIComponent(application.jobId)}`}>
+                    View Job Details <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                  <button
+                    className={styles.chatButton}
+                    type="button"
+                    onClick={() => void handleOpenConversation(application.id)}
+                    disabled={openingChatId !== null}
+                  >
+                    {openingChatId === application.id ? (
+                      <Loader2 size={14} aria-hidden="true" />
+                    ) : (
+                      <MessageCircle size={14} aria-hidden="true" />
+                    )}
+                    {openingChatId === application.id ? "Opening chat…" : "Message Customer"}
+                  </button>
+                </div>
+                {chatError?.applicationId === application.id && (
+                  <p className={styles.chatError} role="alert">{chatError.message}</p>
+                )}
               </article>
             );
           })}

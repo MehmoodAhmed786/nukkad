@@ -76,6 +76,7 @@ export type WorkerOpenJobPreview = {
 export type WorkerDashboardData = {
   authenticated: boolean;
   authenticationUnavailable: boolean;
+  workerAccess: "authorized" | "forbidden" | "unavailable" | "signed-out";
   firstName: string | null;
   profile: ProfileRow | null;
   profileState: "available" | "missing" | "error" | "unavailable";
@@ -83,6 +84,7 @@ export type WorkerDashboardData = {
   acceptedApplications: number | null;
   availableJobs: number | null;
   applications: WorkerApplicationPreview[] | null;
+  jobSummariesUnavailable: boolean;
   skills: string[] | null;
   pendingSkillRequests: number | null;
   jobs: WorkerOpenJobPreview[] | null;
@@ -109,6 +111,7 @@ export async function getWorkerDashboardData(): Promise<WorkerDashboardData> {
     return {
       authenticated: false,
       authenticationUnavailable,
+      workerAccess: authenticationUnavailable ? "unavailable" : "signed-out",
       firstName: null,
       profile: null,
       profileState: "unavailable",
@@ -119,6 +122,50 @@ export async function getWorkerDashboardData(): Promise<WorkerDashboardData> {
       skills: null,
       pendingSkillRequests: null,
       jobs: null,
+      jobSummariesUnavailable: false,
+    };
+  }
+
+  const { data: roles, error: rolesError } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id);
+
+  if (rolesError) {
+    return {
+      authenticated: true,
+      authenticationUnavailable: false,
+      workerAccess: "unavailable",
+      firstName: null,
+      profile: null,
+      profileState: "unavailable",
+      totalApplications: null,
+      acceptedApplications: null,
+      availableJobs: null,
+      applications: null,
+      skills: null,
+      pendingSkillRequests: null,
+      jobs: null,
+      jobSummariesUnavailable: false,
+    };
+  }
+
+  if (!roles?.some(({ role }) => role === "worker" || role === "both")) {
+    return {
+      authenticated: true,
+      authenticationUnavailable: false,
+      workerAccess: "forbidden",
+      firstName: null,
+      profile: null,
+      profileState: "unavailable",
+      totalApplications: null,
+      acceptedApplications: null,
+      availableJobs: null,
+      applications: null,
+      skills: null,
+      pendingSkillRequests: null,
+      jobs: null,
+      jobSummariesUnavailable: false,
     };
   }
 
@@ -205,15 +252,36 @@ export async function getWorkerDashboardData(): Promise<WorkerDashboardData> {
   const applicationRows = (applicationsResult.data ?? []) as ApplicationRow[];
   const jobIds = [...new Set(applicationRows.map((application) => application.job_id))];
   let jobSummaries: JobSummaryRow[] = [];
+  let jobSummariesUnavailable = false;
 
   if (jobIds.length > 0 && !applicationsResult.error) {
-    const { data, error } = await supabase
-      .from("jobs")
-      .select("id, title, city, area, currency, categories ( name )")
-      .in("id", jobIds);
+    try {
+      const { data, error } = await supabase
+        .from("jobs")
+        .select("id, title, city, area, currency, categories ( name )")
+        .in("id", jobIds);
 
-    if (!error) {
-      jobSummaries = (data ?? []) as JobSummaryRow[];
+      if (error) {
+        jobSummariesUnavailable = true;
+        if (process.env.NODE_ENV === "development") {
+          console.error("[worker-dashboard] application job summaries query failed", JSON.stringify({
+            code: error.code,
+            message: error.message,
+            details: error.details,
+            hint: error.hint,
+          }));
+        }
+      } else {
+        jobSummaries = (data ?? []) as JobSummaryRow[];
+      }
+    } catch (error) {
+      jobSummariesUnavailable = true;
+      if (process.env.NODE_ENV === "development") {
+        console.error(
+          "[worker-dashboard] application job summaries query threw",
+          error instanceof Error ? error.message : "Unknown request exception",
+        );
+      }
     }
   }
 
@@ -265,6 +333,7 @@ export async function getWorkerDashboardData(): Promise<WorkerDashboardData> {
   return {
     authenticated: true,
     authenticationUnavailable: false,
+    workerAccess: "authorized",
     firstName: firstName(profileName),
     profile,
     profileState: profileResult.error ? "error" : profile ? "available" : "missing",
@@ -272,6 +341,7 @@ export async function getWorkerDashboardData(): Promise<WorkerDashboardData> {
     acceptedApplications: acceptedResult.error ? null : acceptedResult.count,
     availableJobs: availableJobsResult.error ? null : availableJobsResult.count ?? 0,
     applications: applicationsResult.error ? null : applicationPreviews,
+    jobSummariesUnavailable,
     skills: skillsResult.error ? null : skillNames,
     pendingSkillRequests: pendingSkillsResult.error ? null : pendingSkillsResult.count,
     jobs: openJobPreviews,

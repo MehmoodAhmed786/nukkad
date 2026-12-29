@@ -45,6 +45,22 @@
   height: auto;
 }
 
+.brand .brandLogoLight {
+  display: block;
+}
+
+.brand .brandLogoDark {
+  display: none;
+}
+
+:global(html[data-theme="dark"]) .brand .brandLogoLight {
+  display: none;
+}
+
+:global(html[data-theme="dark"]) .brand .brandLogoDark {
+  display: block;
+}
+
 .brandDivider {
   width: 1px;
   height: 25px;
@@ -83,6 +99,25 @@
   transition: color 180ms ease;
 }
 
+.navItem svg {
+  flex: 0 0 auto;
+}
+
+.navBadge {
+  display: inline-grid;
+  min-width: 17px;
+  height: 17px;
+  place-items: center;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--peach);
+  color: #40271c;
+  font-size: 8px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .navItem:hover,
 .navItemActive {
   color: var(--brown-dark);
@@ -117,6 +152,51 @@
 
 .actions {
   gap: 13px;
+}
+
+.notificationBell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  color: var(--brown);
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.notificationBell:hover {
+  background: var(--beige);
+  color: var(--brown-dark);
+}
+
+.notificationBell:focus-visible {
+  outline: 1px solid var(--brown);
+  outline-offset: 2px;
+}
+
+.notificationBellIcon {
+  display: block;
+}
+
+.notificationBadge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--cream-light);
+  border-radius: 999px;
+  background: var(--peach);
+  color: var(--brown-dark);
+  font-size: 9px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .accountMark {
@@ -259,6 +339,16 @@
   line-height: 1.5;
 }
 
+.logoutError {
+  margin: 2px 4px 6px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #f5eee7;
+  color: #805340;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .sessionFallback {
   display: inline-flex;
   align-items: center;
@@ -342,6 +432,29 @@
   }
 }
 
+@media (max-width: 900px) {
+  .brand {
+    gap: 9px;
+  }
+
+  .brand img {
+    width: 96px;
+  }
+
+  .brandDivider,
+  .brandRole {
+    display: none;
+  }
+
+  .desktopNav {
+    gap: 8px;
+  }
+
+  .profileName {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .navInner {
     min-height: 68px;
@@ -353,6 +466,11 @@
 
   .brand {
     gap: 9px;
+  }
+
+  .brandDivider,
+  .brandRole {
+    display: inline;
   }
 
   .brandRole {
@@ -439,4 +557,37 @@
   .mobileToggle {
     transition-duration: 0.01ms;
   }
+}
+
+:global(html[data-theme="dark"]) .shell {
+  --brown-dark: #f4e6d9;
+  --brown: #dca575;
+  --cream: #15110e;
+  --cream-light: #201915;
+  --text: #efe2d6;
+  --muted: #b7a699;
+  --border: #3b2c24;
+  --peach: #e7b98f;
+  --beige: #2c211b;
+}
+
+:global(html[data-theme="dark"]) .profileMenu {
+  box-shadow: 0 12px 30px #00000059;
+}
+
+:global(html[data-theme="dark"]) .sessionMessage {
+  background: var(--beige);
+}
+
+:global(html[data-theme="dark"]) .logoutError {
+  background: var(--beige);
+  color: #f0b3a7;
+}
+
+:global(html[data-theme="dark"]) .sessionFallbackText {
+  background: var(--border);
+}
+
+:global(html[data-theme="dark"]) .mobileToggle:hover {
+  background: var(--border);
 }
