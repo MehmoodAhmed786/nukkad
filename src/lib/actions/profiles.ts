@@ -1,141 +1,276 @@
-
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { validateProfileUpdate } from "@/lib/profiles/validation";
+import type {
+  CustomerProfile,
+  MyProfileResult,
+  PublicProfile,
+  PublicProfileResult,
+  UpdateMyProfileInput,
+  UpdateMyProfileResult,
+} from "@/lib/profiles/types";
 
-export async function getMyProfile() {
-  const supabase = await createClient();
+type SupabaseErrorLike = {
+  code?: string;
+  message?: string;
+  details?: string | null;
+  hint?: string | null;
+};
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+function logSupabaseError(scope: string, error: SupabaseErrorLike) {
+  if (process.env.NODE_ENV !== "development") return;
 
-  if (authError || !user) {
-    return {
-      success: false,
-      profile: null,
-      error: "Authentication required",
-    };
-  }
-
-  // Retrieve public profile fields
-  const { data, error } = await supabase
-    .from("profiles")
-    .select(
-      "id, full_name, avatar_url, city, area, bio, created_at, updated_at"
-    )
-    .eq("id", user.id)
-    .single();
-
-  if (error) {
-    return { success: false, profile: null, error: error.message };
-  }
-
-  // Retrieve own private phone number
-  const { data: phone, error: phoneError } = await supabase.rpc(
-    "get_authorized_profile_phone",
-    { p_profile_id: user.id }
-  );
-
-  if (phoneError) {
-    return {
-      success: false,
-      profile: null,
-      error: phoneError.message,
-    };
-  }
-
-  return {
-    success: true,
-    profile: { ...data, phone },
-  };
+  console.error(`[${scope}] Supabase query failed`, {
+    code: error.code,
+    message: error.message,
+    details: error.details,
+    hint: error.hint,
+  });
 }
 
-export async function getProfileById(profileId: string) {
-  const supabase = await createClient();
+function logUnexpectedError(scope: string, error: unknown) {
+  if (process.env.NODE_ENV !== "development") return;
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  console.error(`[${scope}] Unexpected failure`, {
+    message: error instanceof Error ? error.message : "Unknown error",
+  });
+}
 
-  if (authError || !user) {
+export async function getMyProfile(): Promise<MyProfileResult> {
+  try {
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return {
+        success: false,
+        profile: null,
+        error: "Authentication required",
+      };
+    }
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select(
+        "id, full_name, avatar_url, city, area, bio, created_at, updated_at"
+      )
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error) {
+      logSupabaseError("getMyProfile", error);
+      return {
+        success: false,
+        profile: null,
+        error: "Could not load your profile.",
+      };
+    }
+
+    if (!data) {
+      return {
+        success: false,
+        profile: null,
+        error: "Your profile could not be found.",
+      };
+    }
+
+    // Phone is kept behind the authorized RPC rather than selected directly.
+    const { data: phoneData, error: phoneError } = await supabase.rpc(
+      "get_authorized_profile_phone",
+      { p_profile_id: user.id }
+    );
+
+    if (phoneError) {
+      logSupabaseError("getMyProfile phone", phoneError);
+      return {
+        success: false,
+        profile: null,
+        error: "Could not load your profile.",
+      };
+    }
+
+    const phone =
+      typeof phoneData === "string" && phoneData.trim()
+        ? phoneData.trim()
+        : null;
+
+    const profile: CustomerProfile = {
+      ...(data as unknown as Omit<CustomerProfile, "phone">),
+      phone,
+    };
+
+    return {
+      success: true,
+      profile,
+    };
+  } catch (error) {
+    logUnexpectedError("getMyProfile", error);
     return {
       success: false,
       profile: null,
-      error: "Authentication required",
+      error: "Could not load your profile.",
     };
   }
-
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, full_name, avatar_url, city, area, bio, created_at")
-    .eq("id", profileId)
-    .single();
-
-  if (error) {
-    return { success: false, profile: null, error: error.message };
-  }
-
-  return { success: true, profile: data };
 }
 
-export async function updateMyProfile(input: {
-  full_name?: string;
-  phone?: string | null;
-  avatar_url?: string | null;
-  city?: string | null;
-  area?: string | null;
-  bio?: string | null;
-}) {
-  const supabase = await createClient();
+export async function getProfileById(
+  profileId: string
+): Promise<PublicProfileResult> {
+  const cleanProfileId = typeof profileId === "string" ? profileId.trim() : "";
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { success: false, error: "Authentication required" };
-  }
-
-  if (input.full_name !== undefined && !input.full_name.trim()) {
-    return { success: false, error: "Full name cannot be empty" };
-  }
-
-  const updates = {
-    ...(input.full_name !== undefined && {
-      full_name: input.full_name.trim(),
-    }),
-    ...(input.phone !== undefined && { phone: input.phone }),
-    ...(input.avatar_url !== undefined && {
-      avatar_url: input.avatar_url,
-    }),
-    ...(input.city !== undefined && { city: input.city }),
-    ...(input.area !== undefined && { area: input.area }),
-    ...(input.bio !== undefined && { bio: input.bio }),
-    updated_at: new Date().toISOString(),
-  };
-
-  const { error } = await supabase
-    .from("profiles")
-    .update(updates)
-    .eq("id", user.id);
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  // Return updated profile through the authorized read action
-  const result = await getMyProfile();
-
-  if (!result.success) {
+  if (!cleanProfileId) {
     return {
       success: false,
-      error: result.error ?? "Profile updated, but retrieval failed",
+      profile: null,
+      error: "Profile not found or unavailable.",
     };
   }
 
-  return { success: true, profile: result.profile };
+  try {
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return {
+        success: false,
+        profile: null,
+        error: "Authentication required",
+      };
+    }
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, full_name, avatar_url, city, area, bio, created_at")
+      .eq("id", cleanProfileId)
+      .maybeSingle();
+
+    if (error) {
+      logSupabaseError("getProfileById", error);
+      return {
+        success: false,
+        profile: null,
+        error: "Could not load this profile.",
+      };
+    }
+
+    if (!data) {
+      return {
+        success: false,
+        profile: null,
+        error: "Profile not found or unavailable.",
+      };
+    }
+
+    return {
+      success: true,
+      profile: data as unknown as PublicProfile,
+    };
+  } catch (error) {
+    logUnexpectedError("getProfileById", error);
+    return {
+      success: false,
+      profile: null,
+      error: "Could not load this profile.",
+    };
+  }
+}
+
+export async function updateMyProfile(
+  input: UpdateMyProfileInput
+): Promise<UpdateMyProfileResult> {
+  try {
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return {
+        success: false,
+        error: "Authentication required",
+      };
+    }
+
+    const validation = validateProfileUpdate(input);
+
+    if (!validation.valid) {
+      return {
+        success: false,
+        error: validation.error,
+        fieldErrors: validation.fieldErrors,
+      };
+    }
+
+    const updates: Record<string, string | null> = {
+      full_name: validation.values.full_name,
+    };
+
+    if (validation.values.city !== undefined) {
+      updates.city = validation.values.city;
+    }
+    if (validation.values.area !== undefined) {
+      updates.area = validation.values.area;
+    }
+    if (validation.values.bio !== undefined) {
+      updates.bio = validation.values.bio;
+    }
+
+    updates.updated_at = new Date().toISOString();
+
+    const { data: updatedRow, error: updateError } = await supabase
+      .from("profiles")
+      .update(updates)
+      .eq("id", user.id)
+      .select("id")
+      .maybeSingle();
+
+    if (updateError) {
+      logSupabaseError("updateMyProfile", updateError);
+      return {
+        success: false,
+        error: "Could not save your profile changes.",
+      };
+    }
+
+    if (!updatedRow) {
+      return {
+        success: false,
+        error:
+          "We could not confirm your profile update. Refresh the page and try again.",
+      };
+    }
+
+    const refreshedProfile = await getMyProfile();
+
+    if (!refreshedProfile.success) {
+      return {
+        success: false,
+        error:
+          "Your changes were saved, but your profile could not be reloaded. Refresh the page to see them.",
+      };
+    }
+
+    return {
+      success: true,
+      profile: refreshedProfile.profile,
+      message: "Profile updated successfully.",
+    };
+  } catch (error) {
+    logUnexpectedError("updateMyProfile", error);
+    return {
+      success: false,
+      error: "Could not save your profile changes.",
+    };
+  }
 }

@@ -1,7 +1,9 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
+import { getThemeInitScript } from "@/lib/settings/theme";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,22 +16,22 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KaamHub | Local Services Marketplace",
-  description:
-    "Connect with local professionals, post jobs and find skilled help through KaamHub.",
+  title: "KaamHub | Good help, closer to home",
+  description: "Find trusted local home professionals and get more time for the good stuff with KaamHub.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <Script
+          id="nukkad-theme-init"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: getThemeInitScript() }}
+        />
         {children}
       </body>
     </html>

@@ -2,6 +2,30 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { normalizeJobTrackingStatus } from "@/lib/jobs/tracking";
+import type { CustomerJob, CustomerJobResult, CustomerJobsResult } from "@/lib/jobs/types";
+
+const CUSTOMER_JOB_SELECT = `
+  id,
+  title,
+  description,
+  type,
+  status,
+  city,
+  area,
+  address,
+  budget_min,
+  budget_max,
+  currency,
+  scheduled_at,
+  created_at,
+  updated_at,
+  categories (
+    id,
+    name,
+    slug
+  )
+`;
 
 // =====================================================
 // TYPES
@@ -35,6 +59,39 @@ export type RespondToCancellationInput = {
   decision: "ACCEPTED" | "REJECTED";
 };
 
+export type CustomerDashboardStats = {
+  totalJobsPosted: number;
+  activeJobs: number;
+  applicationsReceived: number;
+  openJobs: number;
+  assignedJobs: number;
+  inProgressJobs: number;
+  completedJobs: number;
+  cancelledJobs: number;
+};
+
+export type CustomerDashboardStatsResult =
+  | { success: true; stats: CustomerDashboardStats }
+  | { success: false; error: string };
+
+export type CustomerRecentJob = {
+  id: string;
+  title: string;
+  status: string;
+  city: string | null;
+  area: string | null;
+  budget_min: number | null;
+  budget_max: number | null;
+  currency: string | null;
+  created_at: string;
+  updated_at: string;
+  categories: { id: string; name: string; slug: string } | { id: string; name: string; slug: string }[] | null;
+};
+
+export type CustomerRecentJobsResult =
+  | { success: true; jobs: CustomerRecentJob[] }
+  | { success: false; error: string };
+
 // =====================================================
 // SHARED AUTHENTICATION
 // =====================================================
@@ -48,6 +105,13 @@ async function getAuthenticatedClient() {
   } = await supabase.auth.getUser();
 
   if (error || !user) {
+    if (process.env.NODE_ENV === "development") {
+      console.warn("[jobs] Supabase session check failed", {
+        authErrorName: error?.name ?? null,
+        authErrorStatus: error && "status" in error ? error.status : null,
+        userReturned: Boolean(user),
+      });
+    }
     return null;
   }
 
@@ -70,6 +134,272 @@ function authError() {
     success: false as const,
     error: "Authentication required",
   };
+}
+
+// =====================================================
+// CUSTOMER DASHBOARD STATISTICS
+// =====================================================
+
+export async function getCustomerDashboardStats(): Promise<CustomerDashboardStatsResult> {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authenticationError,
+    } = await supabase.auth.getUser();
+
+    if (authenticationError || !user) {
+      return authError();
+    }
+
+    const pageSize = 500;
+    const { data: firstPage, error: jobsError, count } = await supabase
+      .from("jobs")
+      .select("id, status", { count: "exact" })
+      .eq("customer_id", user.id)
+      .order("id")
+      .range(0, pageSize - 1);
+
+    if (jobsError) {
+      return { success: false, error: "Could not load customer jobs." };
+    }
+    if (count === null) {
+      return { success: false, error: "Could not confirm the number of customer jobs." };
+    }
+
+    const customerJobs = [...(firstPage ?? [])];
+    const totalJobsPosted = count;
+
+    let from = customerJobs.length;
+    while (from < totalJobsPosted) {
+      const { data: nextPage, error } = await supabase
+        .from("jobs")
+        .select("id, status")
+        .eq("customer_id", user.id)
+        .order("id")
+        .range(from, from + pageSize - 1);
+
+      if (error) {
+        return { success: false, error: "Could not load customer jobs." };
+      }
+
+      if (!nextPage?.length) break;
+      customerJobs.push(...nextPage);
+      from += nextPage.length;
+    }
+
+    if (customerJobs.length < totalJobsPosted) {
+      return { success: false, error: "Could not load all customer jobs." };
+    }
+
+    let openJobs = 0;
+    let assignedJobs = 0;
+    let inProgressJobs = 0;
+    let completedJobs = 0;
+    let cancelledJobs = 0;
+
+    for (const job of customerJobs) {
+      switch (normalizeJobTrackingStatus(job.status)) {
+        case "OPEN":
+          openJobs += 1;
+          break;
+        case "ASSIGNED":
+          assignedJobs += 1;
+          break;
+        case "IN_PROGRESS":
+          inProgressJobs += 1;
+          break;
+        case "COMPLETED":
+          completedJobs += 1;
+          break;
+        case "CANCELLED":
+          cancelledJobs += 1;
+          break;
+        default:
+          break;
+      }
+    }
+
+    const activeJobs = openJobs + assignedJobs + inProgressJobs;
+
+    let applicationsReceived = 0;
+    const jobIds = customerJobs.map((job) => job.id);
+    const applicationBatchSize = 100;
+
+    for (let index = 0; index < jobIds.length; index += applicationBatchSize) {
+      const jobIdBatch = jobIds.slice(index, index + applicationBatchSize);
+      const { count: applicationCount, error } = await supabase
+        .from("applications")
+        .select("id", { count: "exact", head: true })
+        .in("job_id", jobIdBatch);
+
+      if (error) {
+        return { success: false, error: "Could not load applications for customer jobs." };
+      }
+
+      applicationsReceived += applicationCount ?? 0;
+    }
+
+    return {
+      success: true,
+      stats: {
+        totalJobsPosted,
+        activeJobs,
+        applicationsReceived,
+        openJobs,
+        assignedJobs,
+        inProgressJobs,
+        completedJobs,
+        cancelledJobs,
+      },
+    };
+  } catch {
+    return { success: false, error: "Could not load customer dashboard statistics." };
+  }
+}
+
+export async function getMyRecentJobs(): Promise<CustomerRecentJobsResult> {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authenticationError,
+    } = await supabase.auth.getUser();
+
+    if (authenticationError || !user) {
+      return { success: false, error: "Authentication required" };
+    }
+
+    const { data, error } = await supabase
+      .from("jobs")
+      .select(`
+        id,
+        title,
+        status,
+        city,
+        area,
+        budget_min,
+        budget_max,
+        currency,
+        created_at,
+        updated_at,
+        categories (
+          id,
+          name,
+          slug
+        )
+      `)
+      .eq("customer_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(3);
+
+    if (error) {
+      return { success: false, error: "Could not load your recent jobs." };
+    }
+
+    return { success: true, jobs: (data ?? []) as CustomerRecentJob[] };
+  } catch {
+    return { success: false, error: "Could not load your recent jobs." };
+  }
+}
+
+// =====================================================
+// CUSTOMER JOBS
+// =====================================================
+
+export async function getMyJobs(): Promise<CustomerJobsResult> {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authenticationError,
+    } = await supabase.auth.getUser();
+
+    if (authenticationError || !user) {
+      return authError();
+    }
+
+    const pageSize = 200;
+    const jobs: CustomerJob[] = [];
+    let from = 0;
+
+    while (true) {
+      const { data, error } = await supabase
+        .from("jobs")
+        .select(CUSTOMER_JOB_SELECT)
+        .eq("customer_id", user.id)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, from + pageSize - 1);
+
+      if (error) {
+        if (process.env.NODE_ENV === "development") {
+          console.error("[getMyJobs] Supabase query failed", {
+            code: error.code,
+            message: error.message,
+            details: error.details,
+            hint: error.hint,
+          });
+        }
+        return { success: false, error: "Could not load your jobs." };
+      }
+
+      const page = (data ?? []) as unknown as CustomerJob[];
+      jobs.push(...page);
+
+      if (page.length < pageSize) break;
+      from += pageSize;
+    }
+
+    return { success: true, jobs };
+  } catch {
+    return { success: false, error: "Could not load your jobs." };
+  }
+}
+
+export async function getMyJobById(jobId: string): Promise<CustomerJobResult> {
+  if (!jobId) {
+    return { success: false, error: "Job not found or unavailable." };
+  }
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authenticationError,
+    } = await supabase.auth.getUser();
+
+    if (authenticationError || !user) {
+      return authError();
+    }
+
+    const { data, error } = await supabase
+      .from("jobs")
+      .select(CUSTOMER_JOB_SELECT)
+      .eq("id", jobId)
+      .eq("customer_id", user.id)
+      .maybeSingle();
+
+    if (error) {
+      if (process.env.NODE_ENV === "development") {
+        console.error("[getMyJobById] Supabase query failed", {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+        });
+      }
+      return { success: false, error: "Could not load this job." };
+    }
+
+    if (!data) {
+      return { success: false, error: "Job not found or unavailable." };
+    }
+
+    return { success: true, job: data as unknown as CustomerJob };
+  } catch {
+    return { success: false, error: "Could not load this job." };
+  }
 }
 
 // =====================================================
