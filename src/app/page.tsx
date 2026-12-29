@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronRight, Clock3, Droplets, Hammer, House, Paintbrush, ShieldCheck, Sparkles, Star, Zap } from "lucide-react";
+import LandingMobileMenu from "@/app/landing-mobile-menu";
 
 const services = [
   { name: "Home cleaning", note: "A fresh start, room by room", icon: Sparkles, photo: "photo-1581578731548-c64695cc6952" },
@@ -34,7 +35,7 @@ export default function Home() {
       <Link href="#home" className="brand" aria-label="KaamHub home"><Brand /></Link>
       <nav className="desktop-nav" aria-label="Main navigation"><a className="nav-active" href="#home">Home</a><a href="#services">Services</a><a href="#how-it-works">How it works</a><a href="#about">About us</a></nav>
       <div className="nav-actions"><Link href="/login" className="login-link">Log in</Link><Link href="/register" className="button button-small">Sign up <ArrowUpRight size={15} /></Link></div>
-      <details className="mobile-menu"><summary aria-label="Open navigation"><span /><span /><span /></summary><nav aria-label="Mobile navigation"><a href="#home">Home</a><a href="#services">Services</a><a href="#how-it-works">How it works</a><a href="#about">About us</a><Link href="/login">Log in</Link><Link href="/register">Sign up <ArrowUpRight size={15} /></Link></nav></details>
+      <LandingMobileMenu />
     </div></header>
 
     <section className="hero section-shell" id="home"><div className="hero-copy">
