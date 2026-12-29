@@ -3,7 +3,6 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireAdmin } from "@/lib/admin/require-admin";
 
 async function getWorkerClient() {
   const supabase = await createClient();
@@ -170,7 +169,6 @@ export async function cancelPendingSkillRequest(
   revalidatePath("/worker/skills");
   revalidatePath("/worker/profile");
   revalidatePath("/worker/dashboard");
-  revalidatePath("/admin/skills");
 
   return { success: true, message: "Skill request cancelled" };
 }
@@ -180,42 +178,30 @@ export async function reviewSkill(
   status: "VERIFIED" | "REJECTED" | "REVOKED",
   notes?: string
 ) {
-  try {
-    if (!requestId || !["VERIFIED", "REJECTED", "REVOKED"].includes(status)) {
-      return { success: false, error: "Invalid skill review request." };
-    }
+  const supabase = await createClient();
 
-    const { supabase, user } = await requireAdmin();
-    const reviewedAt = new Date().toISOString();
-    const { data, error } = await supabase
-      .from("professional_skills")
-      .update({
-        status,
-        verified_by: user.id,
-        verified_at: reviewedAt,
-        admin_notes: notes?.trim() || null,
-        updated_at: reviewedAt,
-      })
-      .eq("id", requestId)
-      .eq("status", "PENDING")
-      .select("id")
-      .maybeSingle();
+  const { data: { user } } = await supabase.auth.getUser();
 
-    if (error) return { success: false, error: error.message };
-    if (!data) return { success: false, error: "This request is no longer pending." };
-
-    revalidatePath("/admin/skills");
-    revalidatePath("/worker/skills");
-    revalidatePath("/worker/profile");
-    revalidatePath("/worker/dashboard");
-
-    return { success: true, message: "Skill status updated" };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Skill review failed.",
-    };
+  if (!user) {
+    return { success: false, error: "Authentication required" };
   }
+
+  const { error } = await supabase
+    .from("professional_skills")
+    .update({
+      status,
+      verified_by: user.id,
+      verified_at: new Date().toISOString(),
+      admin_notes: notes ?? null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", requestId);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return { success: true, message: "Skill status updated" };
 }
 
 export async function getMySkills() {
