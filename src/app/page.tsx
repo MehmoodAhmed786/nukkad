@@ -27,12 +27,12 @@ function Photo({ id, alt, className = "" }: { id: string; alt: string; className
 function Eyebrow({ children, light = false }: { children: ReactNode; light?: boolean }) {
   return <div className={`eyebrow${light ? " eyebrow-light" : ""}`}><span className="eyebrow-line" />{children}</div>;
 }
-function Brand() { return <><span className="brand-mark"><House size={20} strokeWidth={2.4} /></span><span>kaam<span className="brand-light">hub</span><i>.</i></span></>; }
+function Brand() { return <><span className="brand-mark"><House size={20} strokeWidth={2.4} /></span><span>Nukkad<span className="brand-light"></span><i>.</i></span></>; }
 
 export default function Home() {
   return <main>
     <header className="site-header"><div className="nav-wrap">
-      <Link href="#home" className="brand" aria-label="KaamHub home"><Brand /></Link>
+      <Link href="#home" className="brand" aria-label="Nukkad home"><Brand /></Link>
       <nav className="desktop-nav" aria-label="Main navigation"><a className="nav-active" href="#home">Home</a><a href="#services">Services</a><a href="#how-it-works">How it works</a><a href="#about">About us</a></nav>
       <div className="nav-actions"><Link href="/login" className="login-link">Log in</Link><Link href="/register" className="button button-small">Sign up <ArrowUpRight size={15} /></Link></div>
       <LandingMobileMenu />
