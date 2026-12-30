@@ -12,29 +12,28 @@ export async function requestSkill(skillId: string) {
 
   if (!user) {
     return {
-      success: false,
+      success: false as const,
       error: "Authentication required",
     };
   }
 
-  const { data: existing, error: existingError } =
-    await supabase
-      .from("professional_skills")
-      .select("id, status")
-      .eq("professional_id", user.id)
-      .eq("skill_id", skillId)
-      .in("status", ["PENDING", "VERIFIED"]);
+  const { data: existing, error: existingError } = await supabase
+    .from("professional_skills")
+    .select("id, status")
+    .eq("professional_id", user.id)
+    .eq("skill_id", skillId)
+    .in("status", ["PENDING", "VERIFIED"]);
 
   if (existingError) {
     return {
-      success: false,
+      success: false as const,
       error: existingError.message,
     };
   }
 
   if (existing?.length) {
     return {
-      success: false,
+      success: false as const,
       error: "Skill already requested or verified",
     };
   }
@@ -49,15 +48,15 @@ export async function requestSkill(skillId: string) {
     .select("id, skill_id, status, created_at")
     .single();
 
-  if (error) {
+  if (error || !data) {
     return {
-      success: false,
-      error: error.message,
+      success: false as const,
+      error: error?.message ?? "Failed to request skill",
     };
   }
 
   return {
-    success: true,
+    success: true as const,
     message: "Skill request submitted",
     request: data,
   };
