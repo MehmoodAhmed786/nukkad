@@ -50,10 +50,13 @@ export default function WorkerProfile({
         area: area.trim() || null,
         bio: bio.trim() || null,
       });
-      if (!result.success || !result.profile) {
-        setNotice({ success: false, message: result.error ?? "Your profile could not be saved. Please try again." });
-        return;
-      }
+      if (!result.success) {
+  setNotice({
+    success: false,
+    message: result.error ?? "Your profile could not be saved. Please try again.",
+  });
+  return;
+}
 
       const updatedProfile = result.profile as WorkerProfileRecord;
       setProfile(updatedProfile);
