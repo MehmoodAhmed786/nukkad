@@ -6,18 +6,31 @@ import { createClient } from "@/lib/supabase/server";
 export async function requestSkill(skillId: string) {
   const supabase = await createClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) {
-    return { success: false, error: "Authentication required" };
+    return {
+      success: false,
+      error: "Authentication required",
+    };
   }
 
-  const { data: existing } = await supabase
-    .from("professional_skills")
-    .select("id, status")
-    .eq("professional_id", user.id)
-    .eq("skill_id", skillId)
-    .in("status", ["PENDING", "VERIFIED"]);
+  const { data: existing, error: existingError } =
+    await supabase
+      .from("professional_skills")
+      .select("id, status")
+      .eq("professional_id", user.id)
+      .eq("skill_id", skillId)
+      .in("status", ["PENDING", "VERIFIED"]);
+
+  if (existingError) {
+    return {
+      success: false,
+      error: existingError.message,
+    };
+  }
 
   if (existing?.length) {
     return {
@@ -26,51 +39,28 @@ export async function requestSkill(skillId: string) {
     };
   }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("professional_skills")
     .insert({
       professional_id: user.id,
       skill_id: skillId,
       status: "PENDING",
-    });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  return { success: true, message: "Skill request submitted" };
-}
-
-
-export async function reviewSkill(
-  requestId: string,
-  status: "VERIFIED" | "REJECTED" | "REVOKED",
-  notes?: string
-) {
-  const supabase = await createClient();
-
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Authentication required" };
-  }
-
-  const { error } = await supabase
-    .from("professional_skills")
-    .update({
-      status,
-      verified_by: user.id,
-      verified_at: new Date().toISOString(),
-      admin_notes: notes ?? null,
-      updated_at: new Date().toISOString(),
     })
-    .eq("id", requestId);
+    .select("id, skill_id, status, created_at")
+    .single();
 
   if (error) {
-    return { success: false, error: error.message };
+    return {
+      success: false,
+      error: error.message,
+    };
   }
 
-  return { success: true, message: "Skill status updated" };
+  return {
+    success: true,
+    message: "Skill request submitted",
+    request: data,
+  };
 }
 
 export async function getMySkills() {
@@ -142,4 +132,62 @@ export async function getMySkillRequests() {
   }
 
   return { success: true, requests: data };
+}
+export async function getWorkerSkillPageData() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      success: false as const,
+      error: "Authentication required",
+    };
+  }
+
+  const [
+    { data: records, error: recordsError },
+    { data: catalogue, error: catalogueError },
+  ] = await Promise.all([
+    supabase
+      .from("professional_skills")
+      .select(`
+        id,
+        skill_id,
+        status,
+        created_at,
+        verified_at,
+        admin_notes,
+        skills (
+          id,
+          name,
+          slug,
+          description,
+          category_id
+        )
+      `)
+      .eq("professional_id", user.id)
+      .order("created_at", { ascending: false }),
+
+    supabase
+      .from("skills")
+      .select(`
+        id,
+        name,
+        slug,
+        description,
+        category_id
+      `)
+      .order("name"),
+  ]);
+
+  return {
+    success: true as const,
+    records: records ?? [],
+    catalogue: catalogue ?? [],
+    recordsError: recordsError?.message ?? null,
+    catalogueError: catalogueError?.message ?? null,
+  };
 }
