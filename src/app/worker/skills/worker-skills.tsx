@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, Clock3, Search, ShieldCheck, Wrench } from "lucide-react";
-import { getWorkerSkillPageData, requestSkill } from "@/lib/actions/skills";
+import { cancelPendingSkillRequest, getWorkerSkillPageData, requestSkill } from "@/lib/actions/skills";
 import styles from "./skills.module.css";
 
 type PageData = Awaited<ReturnType<typeof getWorkerSkillPageData>>;
@@ -37,6 +37,9 @@ export default function WorkerSkills({ initialData }: { initialData: PageData })
   const [selectedSkillId, setSelectedSkillId] = useState("");
   const [requesting, setRequesting] = useState(false);
   const [notice, setNotice] = useState<{ success: boolean; message: string } | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [cancelNotice, setCancelNotice] = useState<{ success: boolean; message: string } | null>(null);
 
   const requestedIds = useMemo(() => new Set(
     (records ?? [])
@@ -83,6 +86,36 @@ export default function WorkerSkills({ initialData }: { initialData: PageData })
       setNotice({ success: false, message: "The skill request could not be submitted. Please try again." });
     } finally {
       setRequesting(false);
+    }
+  }
+
+  async function handleCancel(requestId: string) {
+    if (cancellingId) return;
+    setCancellingId(requestId);
+    setCancelNotice(null);
+
+    try {
+      const result = await cancelPendingSkillRequest(requestId);
+      if (!result.success) {
+        setCancelNotice({ success: false, message: result.error });
+        setConfirmingId(null);
+        return;
+      }
+
+      setRecords((current) => current === null
+        ? current
+        : current.filter((record) => record.id !== requestId));
+      setConfirmingId(null);
+      setCancelNotice({ success: true, message: result.message });
+      router.refresh();
+    } catch {
+      setCancelNotice({
+        success: false,
+        message: "The skill request could not be cancelled. Please try again.",
+      });
+      setConfirmingId(null);
+    } finally {
+      setCancellingId(null);
     }
   }
 
@@ -144,6 +177,14 @@ export default function WorkerSkills({ initialData }: { initialData: PageData })
               <div><span className={styles.sectionEyebrow}>Verification progress</span><h2 id="skills-title">Your skills</h2></div>
               <BadgeCheck size={18} aria-hidden="true" />
             </div>
+            {cancelNotice && (
+              <p
+                className={`${styles.cancelNotice} ${cancelNotice.success ? styles.successMessage : styles.errorMessage}`}
+                role={cancelNotice.success ? "status" : "alert"}
+              >
+                {cancelNotice.message}
+              </p>
+            )}
             {recordsError ? (
               <StatePanel title="Your skills couldn’t be loaded" message={recordsError} compact />
             ) : records === null ? (
@@ -170,6 +211,47 @@ export default function WorkerSkills({ initialData }: { initialData: PageData })
                                 {status === "REJECTED" && record.admin_notes && <p>{record.admin_notes}</p>}
                               </div>
                               <span className={`${styles.statusBadge} ${styles[`badge${status}`]}`}>{statusLabels[status]}</span>
+                              {status === "PENDING" && (
+                                <div className={styles.skillActions}>
+                                  {confirmingId === record.id ? (
+                                    <div
+                                      className={styles.cancelConfirm}
+                                      role="group"
+                                      aria-label={`Confirm cancellation for ${skill?.name ?? "skill"}`}
+                                    >
+                                      <span className={styles.cancelConfirmText}>Cancel request?</span>
+                                      <button
+                                        type="button"
+                                        className={styles.cancelConfirmButton}
+                                        onClick={() => handleCancel(record.id)}
+                                        disabled={cancellingId !== null}
+                                      >
+                                        {cancellingId === record.id ? "Cancelling…" : "Confirm cancel"}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className={styles.cancelKeepButton}
+                                        onClick={() => setConfirmingId(null)}
+                                        disabled={cancellingId !== null}
+                                      >
+                                        Keep
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className={styles.cancelButton}
+                                      onClick={() => {
+                                        setConfirmingId(record.id);
+                                        setCancelNotice(null);
+                                      }}
+                                      disabled={cancellingId !== null}
+                                    >
+                                      Cancel request
+                                    </button>
+                                  )}
+                                </div>
+                              )}
                             </article>
                           );
                         })}

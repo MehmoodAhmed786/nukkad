@@ -13,7 +13,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function destinationForRoles(roles: string[]) {
   if (roles.includes("admin")) return "/admin";
   if (roles.includes("hirer") || roles.includes("both")) return "/customer";
-  if (roles.includes("worker")) return "/expert";
+  if (roles.includes("worker")) return "/worker/dashboard";
   return null;
 }
 
@@ -70,7 +70,7 @@ export function RegisterForm() {
         return;
       }
       stage = "navigation";
-      router.replace(accountType === "hirer" ? "/customer" : "/expert");
+      router.replace(accountType === "hirer" ? "/customer" : "/worker/dashboard");
       router.refresh();
     } catch {
       if (stage === "role_setup") {

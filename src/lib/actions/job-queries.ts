@@ -3,7 +3,15 @@
 
 import { createClient } from "@/lib/supabase/server";
 
-export async function getOpenJobs(page = 1, pageSize = 10) {
+type GetOpenJobsOptions = {
+  includeRequiredSkills?: boolean;
+};
+
+export async function getOpenJobs(
+  page = 1,
+  pageSize = 10,
+  options: GetOpenJobsOptions = {},
+) {
   const supabase = await createClient();
 
   // Validate pagination
@@ -12,6 +20,16 @@ export async function getOpenJobs(page = 1, pageSize = 10) {
 
   const from = (safePage - 1) * safePageSize;
   const to = from + safePageSize - 1;
+  const requiredSkillsSelect = options.includeRequiredSkills
+    ? `,
+      job_required_skills (
+        skills (
+          id,
+          name,
+          slug
+        )
+      )`
+    : "";
 
   const { data, error, count } = await supabase
     .from("jobs")
@@ -32,20 +50,21 @@ export async function getOpenJobs(page = 1, pageSize = 10) {
         id,
         name,
         slug
-      ),
-      job_required_skills (
-        skills (
-          id,
-          name,
-          slug
-        )
-      )
+      )${requiredSkillsSelect}
     `, { count: "exact" })
     .eq("status", "OPEN")
     .order("created_at", { ascending: false })
     .range(from, to);
 
   if (error) {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[getOpenJobs] Supabase query failed", JSON.stringify({
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      }));
+    }
     return {
       success: false,
       error: error.message,
@@ -94,19 +113,20 @@ export async function getJobById(jobId: string) {
         id,
         name,
         slug
-      ),
-      job_required_skills (
-        skills (
-          id,
-          name,
-          slug
-        )
       )
     `)
     .eq("id", jobId)
     .maybeSingle();
 
   if (error) {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[getJobById] Supabase query failed", JSON.stringify({
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      }));
+    }
     return {
       success: false,
       error: error.message,

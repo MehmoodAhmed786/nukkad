@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { validateProfileUpdate } from "@/lib/profiles/validation";
 import type {
@@ -37,6 +38,7 @@ function logUnexpectedError(scope: string, error: unknown) {
   });
 }
 
+// Get the currently authenticated user's profile.
 export async function getMyProfile(): Promise<MyProfileResult> {
   try {
     const supabase = await createClient();
@@ -64,6 +66,7 @@ export async function getMyProfile(): Promise<MyProfileResult> {
 
     if (error) {
       logSupabaseError("getMyProfile", error);
+
       return {
         success: false,
         profile: null,
@@ -79,25 +82,27 @@ export async function getMyProfile(): Promise<MyProfileResult> {
       };
     }
 
-    // Phone is kept behind the authorized RPC rather than selected directly.
-    const { data: phoneData, error: phoneError } = await supabase.rpc(
-      "get_authorized_profile_phone",
-      { p_profile_id: user.id }
-    );
+    // Phone is private and must be retrieved through the authorized RPC.
+    // A phone lookup failure should not prevent loading the profile.
+    let phone: string | null = null;
 
-    if (phoneError) {
-      logSupabaseError("getMyProfile phone", phoneError);
-      return {
-        success: false,
-        profile: null,
-        error: "Could not load your profile.",
-      };
+    try {
+      const { data: phoneData, error: phoneError } = await supabase.rpc(
+        "get_authorized_profile_phone",
+        { p_profile_id: user.id }
+      );
+
+      if (phoneError) {
+        logSupabaseError("getMyProfile phone", phoneError);
+      } else {
+        phone =
+          typeof phoneData === "string" && phoneData.trim()
+            ? phoneData.trim()
+            : null;
+      }
+    } catch (error) {
+      logUnexpectedError("getMyProfile phone", error);
     }
-
-    const phone =
-      typeof phoneData === "string" && phoneData.trim()
-        ? phoneData.trim()
-        : null;
 
     const profile: CustomerProfile = {
       ...(data as unknown as Omit<CustomerProfile, "phone">),
@@ -110,6 +115,7 @@ export async function getMyProfile(): Promise<MyProfileResult> {
     };
   } catch (error) {
     logUnexpectedError("getMyProfile", error);
+
     return {
       success: false,
       profile: null,
@@ -118,10 +124,12 @@ export async function getMyProfile(): Promise<MyProfileResult> {
   }
 }
 
+// Get another user's public profile.
 export async function getProfileById(
   profileId: string
 ): Promise<PublicProfileResult> {
-  const cleanProfileId = typeof profileId === "string" ? profileId.trim() : "";
+  const cleanProfileId =
+    typeof profileId === "string" ? profileId.trim() : "";
 
   if (!cleanProfileId) {
     return {
@@ -155,6 +163,7 @@ export async function getProfileById(
 
     if (error) {
       logSupabaseError("getProfileById", error);
+
       return {
         success: false,
         profile: null,
@@ -176,6 +185,7 @@ export async function getProfileById(
     };
   } catch (error) {
     logUnexpectedError("getProfileById", error);
+
     return {
       success: false,
       profile: null,
@@ -184,6 +194,7 @@ export async function getProfileById(
   }
 }
 
+// Update the currently authenticated user's profile.
 export async function updateMyProfile(
   input: UpdateMyProfileInput
 ): Promise<UpdateMyProfileResult> {
@@ -219,9 +230,11 @@ export async function updateMyProfile(
     if (validation.values.city !== undefined) {
       updates.city = validation.values.city;
     }
+
     if (validation.values.area !== undefined) {
       updates.area = validation.values.area;
     }
+
     if (validation.values.bio !== undefined) {
       updates.bio = validation.values.bio;
     }
@@ -237,6 +250,7 @@ export async function updateMyProfile(
 
     if (updateError) {
       logSupabaseError("updateMyProfile", updateError);
+
       return {
         success: false,
         error: "Could not save your profile changes.",
@@ -250,6 +264,27 @@ export async function updateMyProfile(
           "We could not confirm your profile update. Refresh the page and try again.",
       };
     }
+
+    // Keep auth metadata in sync with the profile name.
+    // The profiles table remains the source of truth.
+    if (validation.values.full_name !== undefined) {
+      try {
+        const { error: metadataError } = await supabase.auth.updateUser({
+          data: {
+            full_name: validation.values.full_name,
+          },
+        });
+
+        if (metadataError) {
+          logSupabaseError("updateMyProfile metadata sync", metadataError);
+        }
+      } catch (error) {
+        logUnexpectedError("updateMyProfile metadata sync", error);
+      }
+    }
+
+    revalidatePath("/worker/profile");
+    revalidatePath("/worker/dashboard");
 
     const refreshedProfile = await getMyProfile();
 
@@ -268,6 +303,7 @@ export async function updateMyProfile(
     };
   } catch (error) {
     logUnexpectedError("updateMyProfile", error);
+
     return {
       success: false,
       error: "Could not save your profile changes.",

@@ -69,6 +69,27 @@ export async function submitApplication(
     };
   }
 
+  const { data: roles, error: roleError } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id);
+
+  if (roleError) {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[submitApplication] Worker role lookup failed", JSON.stringify({
+        code: roleError.code,
+        message: roleError.message,
+        details: roleError.details,
+        hint: roleError.hint,
+      }));
+    }
+    return { success: false, error: "Worker account could not be verified. Please try again." };
+  }
+
+  if (!roles?.some(({ role }) => role === "worker" || role === "both")) {
+    return { success: false, error: "A worker account is required to apply for a job." };
+  }
+
   if (
     !input.jobId ||
     !Number.isFinite(input.proposedPrice) ||

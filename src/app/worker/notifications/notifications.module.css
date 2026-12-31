@@ -1,0 +1,208 @@
+/* Worker Notifications module CSS */
+.notificationsPage {
+  --brown-dark: #40271c;
+  --brown: #9b603b;
+  --cream: #f8f1e8;
+  --cream-light: #fffaf4;
+  --text: #35251e;
+  --muted: #725f52;
+  --border: #e4d4c4;
+  --peach: #e7b98f;
+  --beige: #eedcc8;
+  width: min(1120px, 100%);
+  min-height: calc(100vh - 78px);
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 54px) clamp(16px, 3vw, 38px) 64px;
+  color: var(--text);
+}
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  margin-bottom: 26px;
+}
+
+.eyebrow {
+  display: block;
+  color: var(--brown);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.pageHeader h1 {
+  margin: 7px 0 8px;
+  color: var(--brown-dark);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+
+.emptyState {
+  text-align: center;
+  padding: 64px 24px;
+}
+
+.emptyStateIcon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  opacity: .5;
+}
+
+.emptyState h2 {
+  margin: 8px 0 4px;
+  color: var(--brown-dark);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 600;
+}
+
+.emptyState p {
+  max-width: 480px;
+  margin: 0 auto 32px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.notificationList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notificationItem {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--cream);
+  transition: background 0.2s;
+}
+
+.notificationItem:hover {
+  background: var(--cream-light);
+}
+
+.notificationItem.unread {
+  border-color: var(--peach);
+  background: #fffef7;
+}
+
+.notificationItem.read {
+  opacity: .7;
+}
+
+.notificationDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.notificationDot.unread {
+  background: var(--peach);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.notificationDot.read {
+  background: var(--border);
+}
+
+.notificationContent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notificationTitle {
+  font-weight: 600;
+  color: var(--brown);
+  font-size: 14px;
+}
+
+.notificationMessage {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.notificationMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.notificationLink {
+  color: var(--peach);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.notificationLink:focus-visible {
+  outline: 1px solid var(--peach);
+  outline-offset: 2px;
+}
+
+.notificationLink:hover {
+  text-decoration: underline;
+}
+
+.markAllButton {
+  width: 100%;
+  margin-top: 24px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text);
+  transition: all 0.2s;
+}
+
+.markAllButton:hover {
+  border-color: var(--peach);
+  color: var(--peach);
+}
+
+.markAllButton:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.markAllButton.loading {
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .notificationItem.unread:hover {
+    background: var(--cream-light);
+    border-color: var(--peach);
+  }
+}
+
+@media (max-width: 640px) {
+  .notificationItem {
+    grid-template-columns: auto auto 1fr;
+    gap: 8px;
+  }
+
+  .notificationMeta {
+    grid-column: span 3;
+    font-size: 11px;
+  }
+}

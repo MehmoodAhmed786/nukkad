@@ -549,3 +549,65 @@
     transition: none;
   }
 }
+
+:global(html[data-theme="dark"]) .searchInput,
+:global(html[data-theme="dark"]) .select,
+:global(html[data-theme="dark"]) .statePanel {
+  background: var(--cream-light);
+}
+
+:global(html[data-theme="dark"]) .statePanel {
+  border-color: var(--border);
+}
+
+:global(html[data-theme="dark"]) .clearButton:hover {
+  background: var(--border);
+}
+
+:global(html[data-theme="dark"]) .jobCard {
+  box-shadow: 0 5px 16px #00000038;
+}
+
+:global(html[data-theme="dark"]) .jobCard:hover {
+  border-color: var(--brown);
+}
+
+:global(html[data-theme="dark"]) .category {
+  border-color: var(--border);
+}
+
+:global(html[data-theme="dark"]) .skill {
+  background: var(--cream);
+  color: var(--muted);
+}
+
+:global(html[data-theme="dark"]) .jobLink:hover,
+:global(html[data-theme="dark"]) .applyButton {
+  color: #1a120e;
+}
+
+:global(html[data-theme="dark"]) .applyButton:hover:not(:disabled) {
+  background: var(--brown-dark);
+  color: var(--cream-light);
+}
+
+:global(html[data-theme="dark"]) .detailHeader,
+:global(html[data-theme="dark"]) .detailAside {
+  background: var(--cream);
+}
+
+:global(html[data-theme="dark"]) .applyFeedbackSuccess {
+  color: #b9d6b1;
+}
+
+:global(html[data-theme="dark"]) .applyFeedbackError,
+:global(html[data-theme="dark"]) .loadMoreError {
+  color: #f0b3a7;
+}
+
+:global(html[data-theme="dark"]) .skeletonHeading,
+:global(html[data-theme="dark"]) .skeletonToolbar,
+:global(html[data-theme="dark"]) .skeletonCard {
+  background: linear-gradient(100deg, #2a201a 20%, #3a2c23 42%, #2a201a 64%);
+  background-size: 220% 100%;
+}

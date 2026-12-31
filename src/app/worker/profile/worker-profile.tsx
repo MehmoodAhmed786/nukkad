@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, BadgeCheck, MapPin, Pencil, UserRound, Wrench } from "lucide-react";
 import { updateMyProfile } from "@/lib/actions/profiles";
+import {
+  UNSAVED_CHANGES_MESSAGE,
+  useNavigationBlocker,
+} from "../navigation-blocker";
 import styles from "./profile.module.css";
 import type { WorkerProfileRecord } from "./profile-types";
 
@@ -18,14 +22,70 @@ export default function WorkerProfile({
   verifiedSkillNames: string[] | null;
 }) {
   const router = useRouter();
+  const { confirmNavigation, setNavigationBlocked } = useNavigationBlocker();
   const [profile, setProfile] = useState(initialProfile);
   const [editing, setEditing] = useState(initialEdit);
+  const [lastInitialEdit, setLastInitialEdit] = useState(initialEdit);
   const [fullName, setFullName] = useState(initialProfile.full_name ?? "");
   const [city, setCity] = useState(initialProfile.city ?? "");
   const [area, setArea] = useState(initialProfile.area ?? "");
   const [bio, setBio] = useState(initialProfile.bio ?? "");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ success: boolean; message: string } | null>(null);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+
+  if (initialEdit !== lastInitialEdit) {
+    setLastInitialEdit(initialEdit);
+    setEditing(initialEdit);
+
+    if (!initialEdit) {
+      setFullName(profile.full_name ?? "");
+      setCity(profile.city ?? "");
+      setArea(profile.area ?? "");
+      setBio(profile.bio ?? "");
+    }
+  }
+
+  const hasUnsavedChanges = editing && (
+    fullName.trim() !== (profile.full_name?.trim() ?? "") ||
+    (city.trim() || null) !== (profile.city?.trim() || null) ||
+    (area.trim() || null) !== (profile.area?.trim() || null) ||
+    (bio.trim() || null) !== (profile.bio?.trim() || null)
+  );
+
+  useEffect(() => {
+    if (!hasUnsavedChanges || saving) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges, saving]);
+
+  useEffect(() => {
+    setNavigationBlocked(editing && hasUnsavedChanges && !saving);
+    return () => setNavigationBlocked(false);
+  }, [editing, hasUnsavedChanges, saving, setNavigationBlocked]);
+
+  function handleCancel() {
+    if (
+      hasUnsavedChanges &&
+      !window.confirm(UNSAVED_CHANGES_MESSAGE)
+    ) {
+      return;
+    }
+
+    setFullName(profile.full_name ?? "");
+    setCity(profile.city ?? "");
+    setArea(profile.area ?? "");
+    setBio(profile.bio ?? "");
+    setEditing(false);
+    setNotice(null);
+    router.replace("/worker/profile", { scroll: false });
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,10 +138,26 @@ export default function WorkerProfile({
   const location = [profile.area, profile.city].filter(Boolean).join(", ");
   const displayName = profile.full_name?.trim() || "Worker profile";
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "W";
+  const missingProfileFields = [
+    { label: "full name", value: profile.full_name },
+    { label: "city", value: profile.city },
+    { label: "area", value: profile.area },
+    { label: "bio", value: profile.bio },
+  ]
+    .filter((field) => !field.value?.trim())
+    .map((field) => field.label);
 
   return (
     <main className={styles.page}>
-      <Link className={styles.backLink} href="/worker/dashboard"><ArrowLeft size={16} aria-hidden="true" /> Dashboard</Link>
+      <Link
+        className={styles.backLink}
+        href="/worker/dashboard"
+        onNavigate={(event) => {
+          if (!confirmNavigation()) event.preventDefault();
+        }}
+      >
+        <ArrowLeft size={16} aria-hidden="true" /> Dashboard
+      </Link>
 
       <header className={styles.pageHeader}>
         <div>
@@ -98,14 +174,25 @@ export default function WorkerProfile({
 
       {notice && <p className={notice.success ? styles.successNotice : styles.errorNotice} role={notice.success ? "status" : "alert"}>{notice.message}</p>}
 
+      {!editing && missingProfileFields.length > 0 && (
+        <p className={styles.completenessPrompt} role="status">
+          Complete your profile: add {missingProfileFields.join(", ")}.
+        </p>
+      )}
+
       <section className={styles.profileCard} aria-label="Worker profile details">
         <div className={styles.cover}><span>Worker Profile</span><span className={styles.coverPattern} aria-hidden="true" /></div>
         <div className={styles.profileBody}>
           <div className={styles.identity}>
-            {profile.avatar_url ? (
+            {profile.avatar_url && failedAvatarUrl !== profile.avatar_url ? (
               // The profile URL may be hosted outside the configured Next image hosts.
               // eslint-disable-next-line @next/next/no-img-element
-              <img className={styles.avatar} src={profile.avatar_url} alt="" />
+              <img
+                className={styles.avatar}
+                src={profile.avatar_url}
+                alt=""
+                onError={() => setFailedAvatarUrl(profile.avatar_url)}
+              />
             ) : <span className={styles.avatarFallback} aria-hidden="true">{initials}</span>}
             <div>
               <span className={styles.eyebrow}>Worker</span>
@@ -148,7 +235,7 @@ export default function WorkerProfile({
                 <span className={styles.characterCount}>{bio.length}/1000</span>
               </label>
               <div className={styles.formActions}>
-                <button className={styles.secondaryButton} type="button" disabled={saving} onClick={() => { setFullName(profile.full_name ?? ""); setCity(profile.city ?? ""); setArea(profile.area ?? ""); setBio(profile.bio ?? ""); setEditing(false); setNotice(null); router.replace("/worker/profile", { scroll: false }); }}>Cancel</button>
+                <button className={styles.secondaryButton} type="button" disabled={saving} onClick={handleCancel}>Cancel</button>
                 <button className={styles.primaryButton} type="submit" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
               </div>
             </form>
