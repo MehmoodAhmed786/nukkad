@@ -29,7 +29,7 @@ async function AdminPaymentsContent() {
           <span className="auth-brand-mark">
             <House size={20} />
           </span>
-          <span className="auth-form-kicker">KAAMHUB · ADMIN</span>
+          <span className="auth-form-kicker">Nukkad · ADMIN</span>
           <h1>Admin access required.</h1>
           <p>
             Payment verification is only available to signed-in accounts with
@@ -50,7 +50,7 @@ async function AdminPaymentsContent() {
     <div className="admin-payments-page">
       <header className="admin-payments-topbar">
         <div className="admin-payments-topbar-main">
-          <Link href="/admin" className="customer-brand" aria-label="KaamHub admin home">
+          <Link href="/admin" className="customer-brand" aria-label="Nukkad admin home">
             <span className="customer-brand-mark">
               <House size={18} strokeWidth={2.3} />
             </span>
@@ -123,7 +123,7 @@ async function AdminPaymentsContent() {
         </section>
 
         <footer className="admin-payments-footer">
-          <span>KaamHub · Admin payment verification</span>
+          <span>Nukkad · Admin payment verification</span>
           <Link href="/admin">Back to admin home</Link>
         </footer>
       </main>

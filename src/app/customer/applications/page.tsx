@@ -46,7 +46,7 @@ async function CustomerApplicationsContent() {
           <span className="jobs-art-orbit" />
           <span className="jobs-art-icon"><UserRound size={24} /></span>
           <div>
-            <small>KAAMHUB APPLICATIONS</small>
+            <small>Nukkad APPLICATIONS</small>
             <b>Good help,<br />one response at a time.</b>
           </div>
         </div>
@@ -63,7 +63,7 @@ async function CustomerApplicationsContent() {
         <ApplicationsBoard applications={applications} loadError={applicationsResult.success ? null : (applicationsResult.error || "Could not load your applications.")} />
       </section>
 
-      <footer className="customer-dashboard-footer"><span>KaamHub · Good help, closer to home.</span><Link href="/customer">Back to your dashboard</Link></footer>
+      <footer className="customer-dashboard-footer"><span>Nukkad · Good help, closer to home.</span><Link href="/customer">Back to your dashboard</Link></footer>
     </main>
   </div>;
 }

@@ -79,7 +79,7 @@ export default async function AdminOverviewPage() {
   return (
     <main className={styles.page}>
       <AdminPageHeader
-        eyebrow="KaamHub Admin"
+        eyebrow="Nukkad Admin"
         title="Marketplace overview"
         description="Live counts from Supabase across users, jobs, applications, skills, categories, cancellations, and manual payment verification."
         actions={
@@ -222,7 +222,7 @@ export default async function AdminOverviewPage() {
           <Link className={styles.quickCard} href="/">
             <ArrowRight size={19} aria-hidden="true" />
             <span>
-              <strong>KaamHub home</strong>
+              <strong>Nukkad home</strong>
               <span>Open the public marketplace homepage</span>
             </span>
           </Link>

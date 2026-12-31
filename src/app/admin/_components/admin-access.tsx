@@ -9,7 +9,7 @@ export default function AdminAccessRequired() {
         <span className="auth-brand-mark">
           <House size={20} />
         </span>
-        <span className="auth-form-kicker">KAAMHUB · ADMIN</span>
+        <span className="auth-form-kicker">Nukkad · ADMIN</span>
         <h1>Admin access required.</h1>
         <p>
           This area is only available to signed-in accounts with the admin

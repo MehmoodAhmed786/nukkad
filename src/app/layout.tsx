@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KaamHub | Good help, closer to home",
-  description: "Find trusted local home professionals and get more time for the good stuff with KaamHub.",
+  title: "Nukkad | Good help, closer to home",
+  description: "Find trusted local home professionals and get more time for the good stuff with Nukkad.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

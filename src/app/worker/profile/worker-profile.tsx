@@ -155,7 +155,7 @@ export default function WorkerProfile({
           )}
         </div>
       </section>
-      <p className={styles.privacyNote}>Your profile changes are saved to your KaamHub account.</p>
+      <p className={styles.privacyNote}>Your profile changes are saved to your Nukkad account.</p>
     </main>
   );
 }

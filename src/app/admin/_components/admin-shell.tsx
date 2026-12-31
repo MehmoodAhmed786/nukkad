@@ -140,7 +140,7 @@ export default function AdminShell({ userEmail, children }: AdminShellProps) {
             </span>
           </div>
           <Link href="/" className={styles.backLink}>
-            <ArrowLeft size={15} aria-hidden="true" /> Back to KaamHub
+            <ArrowLeft size={15} aria-hidden="true" /> Back to Nukkad
           </Link>
         </div>
       </aside>
